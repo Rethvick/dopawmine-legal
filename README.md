@@ -1,7 +1,12 @@
-# Legal
+# dopawmine.com
 
-Privacy policies and terms of use for apps by rethvick, served with GitHub Pages.
+Home, support, privacy policy and terms of use for Dopawmine: ADHD Fitness Pet, served with GitHub Pages at https://dopawmine.com.
 
-- Dopawmine: ADHD Fitness Pet: [Privacy Policy](dopawmine/privacy.html), [Terms of Use](dopawmine/terms.html)
+- `index.html`: home page with support and contact details (the App Store Support URL)
+- `privacy.html`: Privacy Policy, live at https://dopawmine.com/privacy
+- `terms.html`: Terms of Use, live at https://dopawmine.com/terms
+- `dopawmine/privacy.html`, `dopawmine/terms.html`: redirects from the old addresses, kept so older links still work
+- `images/`: app icon and hero art, exported from the app's asset catalog
+- `CNAME`: tells GitHub Pages to serve the site at dopawmine.com
 
-Plain HTML and CSS. No cookies, analytics or trackers.
+Plain HTML and CSS. No cookies, analytics, trackers or web fonts.
