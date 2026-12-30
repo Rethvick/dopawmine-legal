@@ -185,6 +185,8 @@ main.home { padding-top: 48px; }
   border-radius: 999px;
   padding: 10px 20px;
 }
+a.pill { font-size: 1.05rem; padding: 14px 26px; text-decoration: none; }
+a.pill:hover { background: var(--pine); }
 
 .hero-art { margin: 0; }
 .hero-art img {
