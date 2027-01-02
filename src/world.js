@@ -17,6 +17,8 @@ const HEAD_BONES = [3, 4, 5, 6, 7, 8];
 const FIDGETS = ["headTilt", "lookAround", "bigStretch", "washFace", "yawn", "wiggle"];
 const PATS = ["nuzzle", "hop", "headTilt", "wiggle", "pawWave", "twirlJump", "sneeze", "shakeOff", "spin", "highFive", "playBow", "beg"];
 const CALM = ["nuzzle", "headTilt"];
+// What they do when somebody is about to take them home.
+const JOY = ["twirlJump", "hop", "spin", "dance", "hop", "beg"], AIR = new Set(["twirlJump", "hop"]);
 // Cut short, a turn would snap back and a meal would never end, so these always finish.
 const WHOLE = new Set(["twirlJump", "spin", "eat", "drink"]);
 
@@ -124,7 +126,7 @@ export async function start({ canvas, still, walk, onReady }) {
       this.bare = HEAD_BONES.map((i) => [i, { at: this.bones[i].position.clone(), turn: this.bones[i].quaternion.clone() }]);
       this.mixer = new AnimationMixer(this.rig); this.actions = {}; this.now = null;
       this.yaw = this.pitch = 0; this.blinkAt = 1 + Math.random() * 3; this.nextFidget = 5 + Math.random() * 6; this.clock = Math.random() * 10;
-      this.worn = {}; this.pace = 0;
+      this.worn = {}; this.pace = 0; this.roam = this.lean = this.bounce = 0; this.glad = false; this.route = null;
       this.mixer.addEventListener("finished", (e) => { if (e.action !== this.now) return; const then = this.onDone, next = this.queued; this.busy = false; this.onDone = this.queued = null; then?.();
         if (next && (next[1] || !this.busy)) this.act(...next); if (!this.busy) this.play(this.loop, 0.3); });
       this.dozes = this.asleep = d.doze === "1";
@@ -148,20 +150,38 @@ export async function start({ canvas, still, walk, onReady }) {
       for (const a of all) if (a.share || a === this.now) a.setEffectiveWeight(sum ? a.share / sum : 1); else if (a.isScheduled()) a.stop();
     }
     act(name, done) {
-      if (!this.arrived || !this.kit.clips[name]) return false;
+      if (!this.arrived || this.route || !this.kit.clips[name]) return false;
       if (this.busy && WHOLE.has(this.clip)) { if (done || !this.queued?.[1]) this.queued = [name, done]; return true; }
-      this.busy = true; this.onDone = done; this.play(name, 0.22, true); this.nextFidget = this.clock + 7 + Math.random() * 7; return true;
+      const cut = this.onDone; this.busy = true; this.onDone = done; cut?.(); this.play(name, 0.22, true); this.nextFidget = this.clock + 7 + Math.random() * 7; return true;
     }
     pat() {
       if (this.asleep) { this.asleep = false; this.loop = "idle"; this.napAt = this.clock + 15; return this.act("bigStretch"); }
       if (this.dozes) this.napAt = this.clock + 12;
        const next = pick((still ? CALM : PATS).filter((x) => x !== this.lastPat)); if (this.act(next)) this.lastPat = next; return true;
     }
+    // ---- super happy: one trick after another, a little closer to the button, until somebody calls it off
+    cheer(on, lean = 0) {
+      this.lean = on ? lean : 0;
+      if (this.glad === on) return; this.glad = on;
+      if (this.dozes) { this.napAt = this.clock + 12; if (on && this.asleep) { this.asleep = false; this.loop = "idle"; } }
+      if (on) { this.home(); this.party(); }
+    }
+    party() {
+      if (!this.arrived || this.serving || this.going) return;
+      const next = pick((still ? CALM : JOY).filter((x) => x !== this.lastJoy)); this.lastJoy = next; this.act(next); if (this.clip === next && !still) this.now.timeScale = 1.3;
+    }
+    leap(speed = 1.5) { if (this.act("hop") && this.clip === "hop") this.now.timeScale = speed; }
+    // ---- a little walk: stops are widths of the pet away from where it stands, and it always ends back home
+    stroll(stops) {
+      if (!this.arrived || this.serving || this.route || (this.busy && WHOLE.has(this.clip))) return Promise.resolve();
+      return new Promise((done) => { const cut = this.onDone; this.onDone = null; cut?.(); this.route = [...stops, 0]; this.busy = true; this.onHome = done; this.play("walk", 0.25); this.now.timeScale = 1.8; });
+    }
+    home() { if (!this.route) return; this.route = null; this.busy = false; this.play(this.loop, 0.3); this.onHome?.(); this.onHome = null; }
     place(rect) {
       const s = rect.height / (TALL[this.pet] || 0.68) * this.size; this.s = s;
       this.stage.scale.setScalar(s);
-      this.stage.position.set(rect.left + rect.width / 2 - view.w / 2 + this.off, view.tall / 2 - (rect.bottom + view.pad), 0);
-      this.x = rect.left + rect.width / 2; this.y = rect.top + rect.height * 0.35;
+      this.stage.position.set(rect.left + rect.width / 2 - view.w / 2 + this.off + this.roam, view.tall / 2 - (rect.bottom + view.pad), 0);
+      this.x = rect.left + rect.width / 2 + this.roam; this.y = rect.top + rect.height * 0.35;
     }
     step(dt, rect, now) {
       this.clock += dt;
@@ -175,6 +195,11 @@ export async function start({ canvas, still, walk, onReady }) {
         want = this.off < 0 ? Math.PI * 0.42 : -Math.PI * 0.42;
         if (Math.abs(this.off) <= stepBy) { this.off = 0; this.arrived = true; this.away = 0; this.play(this.loop, 0.3); this.act(this.el.dataset.hello || "hello"); } else this.off -= Math.sign(this.off) * stepBy;
       }
+      if (this.route) {
+        const aim = this.route[0] * rect.width, gap = aim - this.roam, by = rect.height * 0.66 * dt;
+        want = Math.sign(gap) * Math.PI * 0.4;
+        if (Math.abs(gap) > by) this.roam += Math.sign(gap) * by; else { this.roam = aim; this.route.shift(); if (!this.route.length) this.home(); }
+      } else this.roam = damp(this.roam, this.lean, 3.2, dt);
       if (this.drive === "walk") {
         // Scrolling is walking: the faster the page moves, the faster the paws go.
         // They take a moment to slow down, so the gaps between turns of a wheel are not stops.
@@ -191,7 +216,8 @@ export async function start({ canvas, still, walk, onReady }) {
       if (!this.held) { this.spin += this.spinSpeed * dt; this.spinSpeed = damp(this.spinSpeed, 0, 2.2, dt); if (Math.abs(this.spinSpeed) < 0.4 && this.settle) this.spin = damp(this.spin, Math.round(this.spin / (2 * Math.PI)) * 2 * Math.PI, 2.5, dt); }
       this.body.rotation.y = this.heading + this.spin;
       if (this.arrived && !this.busy && this.fidgets && !still && this.loop === "idle" && !this.drive && this.clock > this.nextFidget) this.act(pick(FIDGETS));
-      if (this.dozes && !this.asleep && !this.busy && this.clock > this.napAt) { this.asleep = true; this.loop = "loaf"; this.play("loaf", 0.7); }
+      if (this.glad && !this.busy && !still) this.party();
+      if (this.dozes && !this.asleep && !this.glad && !this.busy && this.clock > this.napAt) { this.asleep = true; this.loop = "loaf"; this.play("loaf", 0.7); }
       // The mixer only writes poses that changed, so last frame's look has to come off first or it adds up.
       for (const [i, p] of this.bare) { this.bones[i].position.copy(p.at); this.bones[i].quaternion.copy(p.turn); }
       this.blend(dt); this.mixer.update(still ? dt * 0.6 : dt);
@@ -201,6 +227,8 @@ export async function start({ canvas, still, walk, onReady }) {
         const mid = this.now.getClip().duration * 0.5; if (this.now.time > mid) this.now.time = mid;
       }
       const breath = this.clip === "loaf" ? Math.sin(this.clock * 1.7) * 0.011 : 0; this.body.scale.set(1 - breath * 0.5, 1 + breath, 1 - breath * 0.5);
+      // Joy that stays on the ground still bounces.
+      this.bounce = damp(this.bounce, this.glad && !still && !AIR.has(this.clip) ? 1 : 0, 6, dt); this.body.position.y = Math.abs(Math.sin(this.clock * 7.5)) * 0.05 * this.bounce;
       this.place(rect); this.watch(dt, now); this.blink(dt);
     }
     watch(dt, now) {
@@ -247,36 +275,42 @@ export async function start({ canvas, still, walk, onReady }) {
       });
       this.worn[slot] = { id, meshes };
     }
-    async dishes() {
-      const f = await load("bowls");
-      this.bowls = {};
+    // Bowls that are `hidden` only pop up when there is something in them.
+    async dishes(hidden) {
+      const f = await load("bowls"); if (this.bowls) return;
+      this.bowls = {}; this.tidy = hidden; this.tray = hidden && this.x < view.w / 2 ? -1 : 1;   // pop-up bowls land on the side with more room
       for (const [i, kind] of ["Food", "Water"].entries()) {
         const g = new Group(), shell = find(f.scene, this.pet + kind), fillUp = find(f.scene, this.pet + kind + "Fill");
         const a = shell.clone(), b = fillUp.clone(), rise = new Group(); rise.position.y = 0.016; rise.add(b); g.add(a, rise);
         // Sizes and spacing are the app's own, in the pet's units.
         const pup = this.pet === "Miso";
-        g.scale.setScalar(pup ? 1.22 : 1); g.position.set((i ? 1 : -1) * (pup ? 0.15 : 0.131), 0.004, pup ? 0.374 : 0.327);
+        const wide = pup ? 1.22 : 1; g.scale.setScalar(hidden ? 0 : wide); g.visible = !hidden; g.position.set((i ? 1 : -1) * this.tray * (pup ? 0.15 : 0.131), 0.004, pup ? 0.374 : 0.327);
         const under = new Mesh(disc, this.shade); under.scale.set(0.34, 1, 0.3); under.position.y = -0.002; under.renderOrder = -1; g.add(under);
-        this.stage.add(g); this.bowls[kind] = { group: g, fill: rise, level: 0, want: 0 };
+        this.stage.add(g); this.bowls[kind] = { group: g, wide, shown: hidden ? 0 : 1, show: hidden ? 0 : 1, fill: rise, level: 0, want: 0 };
         rise.visible = false;
       }
     }
     serve(kind) {
       // Fill the bowl, then lean in toward it and enjoy it.
-      const b = this.bowls?.[kind]; if (!b || this.serving || !this.arrived) return false;
-      this.serving = true; b.want = 1; b.level = Math.max(b.level, 0.02); b.fill.visible = true;
-      const clip = kind === "Food" ? "eat" : "drink", side = kind === "Food" ? -1 : 1, back = this.rest;
+      const b = this.bowls?.[kind]; if (!b || this.serving || this.route || !this.arrived) return false;
+      this.serving = true; b.show = 1; b.want = 1; b.level = Math.max(b.level, 0.02); b.fill.visible = true;
+      const clip = kind === "Food" ? "eat" : "drink", side = (kind === "Food" ? -1 : 1) * this.tray, back = this.rest;
       setTimeout(() => {
         this.rest = side * 0.36; this.stageShift = side * 0.04;
-        this.act(clip, () => { this.rest = back; this.stageShift = 0; this.serving = false; this.act(kind === "Food" ? "celebrate" : "wiggle"); });
+        this.act(clip, () => { this.rest = back; this.stageShift = 0; this.serving = false; this.act(kind === "Food" ? "celebrate" : "wiggle"); if (this.tidy) setTimeout(() => { if (!this.serving) b.show = 0; }, 700); this.onFed?.(); this.onFed = null; });
         setTimeout(() => { b.want = 0.3; }, 900);
       }, 420);
       return true;
     }
+    async eat() {
+      await this.dishes(true); if (!this.serve("Food")) return;
+      return new Promise((done) => { this.onFed = done; });
+    }
     fills(dt) {
       if (!this.bowls) return;
-      this.shiftX = damp(this.shiftX || 0, this.stageShift || 0, 7, dt); this.body.position.set(this.shiftX, 0, (this.serving && this.stageShift ? 0.06 : 0));
-      for (const b of Object.values(this.bowls)) { b.level = damp(b.level, b.want, b.want > b.level ? 9 : 1.6, dt); b.fill.scale.set(1, Math.max(0.02, b.level), 1); b.fill.visible = b.level > 0.05; }
+      this.shiftX = damp(this.shiftX || 0, this.stageShift || 0, 7, dt); this.body.position.set(this.shiftX, this.body.position.y, (this.serving && this.stageShift ? 0.06 : 0));
+      for (const b of Object.values(this.bowls)) { b.level = damp(b.level, b.want, b.want > b.level ? 9 : 1.6, dt); b.fill.scale.set(1, Math.max(0.02, b.level), 1); b.fill.visible = b.level > 0.05;
+        if (this.tidy) { b.speed = ((b.speed || 0) + (b.show - b.shown) * 260 * dt) * Math.exp(-15 * dt); b.shown = Math.max(0, b.shown + b.speed * dt); b.group.visible = b.shown > 0.02; b.group.scale.setScalar(b.wide * b.shown); } }
     }
   }
   const find = (root, name) => root.getObjectByName(name);

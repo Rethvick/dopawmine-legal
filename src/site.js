@@ -41,8 +41,119 @@ const heartsOn = (el, n) => { const r = el.getBoundingClientRect(); hearts(r.lef
 for (const el of $$(".mark")) el.addEventListener("click", (e) => {
   if (el.dataset.dragged) { el.dataset.dragged = ""; return; }
   const a = world?.actor(el); if (a && !a.arrived) return;
-  a?.pat(); e.clientX ? hearts(e.clientX, e.clientY) : heartsOn(el);
+  meddled = true; a?.pat(); e.clientX ? hearts(e.clientX, e.clientY) : heartsOn(el);
 });
+
+// ---- the sign at the top: its three words are buttons, and both pets do what they say
+const hero = $(".hero"), sign = $(".sign"), chips = $$("[data-do]"), stars = [$(".hero-miso"), $(".hero-lumi")], swing = { at: 0, by: 0 }, tried = new Set();
+const actorOf = (el) => world?.actor(el), rest = (ms) => new Promise((r) => setTimeout(r, ms));
+let meddled = false, doing = null, next = null;
+// Where 3D is not available their pictures hop instead.
+const hopPicture = (el) => el.firstElementChild?.animate([{ translate: "0 0" }, { translate: "0 -16%" }, { translate: "0 0" }], { duration: 520, easing: "ease-in-out" });
+const leap = (el) => { const a = actorOf(el); a ? a.leap() : hopPicture(el); };
+const DO = {
+  walks: () => Promise.all(stars.map((el, i) => actorOf(el)?.stroll(i ? [0.55, -0.5] : [0.6, -0.55]) ?? hopPicture(el)?.finished)),
+  eats: () => Promise.all(stars.map((el) => actorOf(el)?.eat() ?? hopPicture(el)?.finished)),
+  plays: (chip) => volley($("img", chip)),
+};
+async function perform(word, asked) {
+  if (doing) { if (asked) next = word; return; }
+  const chip = chips.find((c) => c.dataset.do === word); doing = word; chip.classList.add("on"); swing.by += 14; tip.classList.toggle("shy", word === "eats");
+  if (still) await rest(600); else await Promise.race([DO[word](chip), rest(9000)]);
+  chip.classList.remove("on"); tip.classList.remove("shy"); doing = null; if (next) { const then = next; next = null; perform(then, true); }
+}
+for (const c of chips) c.addEventListener("click", () => {
+  meddled = true; swing.by += 42;
+  if (!tried.has(c)) { tried.add(c); earn(10); shower(c, 3); }
+  if (still) for (const el of stars) actorOf(el)?.pat();
+  perform(c.dataset.do, true);
+});
+// The ball drops off its word, goes from head to head and bounces away.
+async function volley(from) {
+  const ball = new Image(), o = hero.getBoundingClientRect(), f = from.getBoundingClientRect(); ball.src = "images/hero/ball.webp"; ball.alt = ""; ball.className = "toss"; hero.append(ball);
+  const size = ball.offsetWidth || 50, g = innerHeight * 2.5, [m, l] = stars;
+  const head = (el, x = 0) => { const r = el.getBoundingClientRect(); return [r.left - o.left + r.width * (0.5 + x), r.top - o.top - r.height * 0.08 - size / 2]; };
+  const ground = Math.max(...stars.map((el) => el.getBoundingClientRect().bottom)) - o.top - size * 0.4, first = [f.left - o.left + f.width / 2, f.top - o.top + f.height / 2], lift = innerHeight * 0.13;
+  const stops = [[first, 0, null], [head(m), lift * 0.35, m], [head(l), lift, l], [head(m, 0.08), lift * 1.15, m], [head(l, 0.05), lift, l], [[o.width * 0.5, ground], lift * 0.7, null], [[o.width * 0.2, ground], lift * 1.2, null], [[-size * 2, ground], lift * 0.7, null]];
+  const frames = [], hits = []; let t = 0;
+  for (let i = 1; i < stops.length; i++) {
+    const [[x0, y0]] = stops[i - 1], [[x1, y1], up, who] = stops[i], top = Math.min(y0, y1) - up, a = Math.sqrt(2 * (y0 - top) / g), b = Math.sqrt(2 * (y1 - top) / g), n = 14;
+    for (let k = i > 1 ? 1 : 0; k <= n; k++) { const u = (a + b) * k / n; frames.push({ at: t + u, x: x0 + (x1 - x0) * k / n, y: top + g * (u - a) ** 2 / 2 }); }
+    t += a + b; if (who) hits.push([t, who]);
+  }
+  for (const [at, who] of hits) setTimeout(() => leap(who), Math.max(0, at - 0.58) * 1000);
+  const play = ball.animate(frames.map((k) => ({ offset: Math.min(1, k.at / t), transform: `translate(${k.x - size / 2}px,${k.y - size / 2}px) rotate(${k.at * 260}deg)` })), { duration: t * 1000, easing: "linear" });
+  from.style.visibility = "hidden"; await play.finished.catch(() => {}); ball.remove(); from.style.visibility = "";
+  if (!glad) { actorOf(m)?.act("celebrate"); actorOf(l)?.act("wiggle"); }
+}
+// Left alone, the pets show what the words do, once.
+async function demo() {
+  if (still) return;
+  for (let i = 0; i < 60 && !stars.every((el) => actorOf(el)?.arrived); i++) await rest(200);
+  await rest(3200);
+  for (const c of chips) { if (meddled || glad || document.hidden || scrollY > innerHeight * 0.5) return; await perform(c.dataset.do); await rest(1500); }
+}
+sign.addEventListener("pointermove", (e) => { swing.by = clamp(swing.by + e.movementX * 0.5, -60, 60); });
+
+// ---- the download buttons: get close to one and every pet you can see goes wild
+const doors = $$("[data-door]").map((el) => ({ el, toy: el.classList.contains("toy"), near: 0, perk: 0, rise: 0, tag: 0, sway: 0, beat: 0, px: 0, py: 0 }));
+const mouse = { x: -1e4, y: -1e4, over: null }, tip = $(".tip"), tipSays = tip.textContent;
+let glad = false, gladTill = 0, cheered = 0, heartAt = 0, settled = 0;
+const last = doors.find((d) => d.el.closest(".night")), thumbs = matchMedia("(hover: none)");
+const gapTo = (r, x, y) => Math.hypot(Math.max(r.left - x, 0, x - r.right), Math.max(r.top - y, 0, y - r.bottom));
+addEventListener("pointermove", (e) => { if (e.pointerType !== "touch") { mouse.x = e.clientX; mouse.y = e.clientY; mouse.over = e.target; } }, { passive: true });
+document.documentElement.addEventListener("pointerleave", () => { mouse.x = mouse.y = -1e4; });
+// A finger has no "near", so a touch on or around the button counts.
+addEventListener("pointerdown", (e) => {
+  if (e.pointerType === "touch" && !e.target.closest?.(".chip") && doors.some((d) => gapTo(d.el.getBoundingClientRect(), e.clientX, e.clientY) < (d.toy ? 70 : 8))) gladTill = performance.now() + 3600;
+}, { passive: true });
+for (const d of doors) {
+  d.el.addEventListener("focus", () => { if (d.el.matches(":focus-visible")) gladTill = Infinity; });
+  d.el.addEventListener("blur", () => { gladTill = Math.min(gladTill, performance.now()); });
+  d.el.addEventListener("click", () => { heartsOn(d.el, 14); gladTill = performance.now() + 3600; });
+}
+function cheer(on) {
+  for (const [el, a] of world?.actors ?? []) {
+    const r = el.getBoundingClientRect(), seen = r.bottom > 0 && r.top < innerHeight, scene = el.closest(".hero, .night");
+    a.cheer(on && seen, scene ? Math.sign(innerWidth / 2 - r.left - r.width / 2) * r.width * (innerWidth > 820 ? 0.12 : 0.03) : 0);
+  }
+}
+function greet(now, dt) {
+  const k = Math.min(dt, 0.033), ease = (rate) => 1 - Math.exp(-rate * k); let close = false;
+  for (const d of doors) {
+    const r = d.el.getBoundingClientRect(); if (r.bottom < -80 || r.top > innerHeight + 80) { d.near = d.perk = 0; continue; }
+    const gap = gapTo(r, mouse.x, mouse.y), reach = !d.toy ? 30 : mouse.over?.closest?.(".sign") ? 16 : mouse.over?.closest?.(".mark") ? 50 : 130;
+    if (gap < reach) close = true;
+    if (!d.toy || still) continue;
+    const want = Math.max(clamp(1 - gap / (reach * 1.5), 0, 1), glad ? 0.85 : 0), was = d.near;
+    d.near += (want - d.near) * ease(9); d.rise += ((want - d.perk) * 190 - d.rise * 11) * k; d.perk += d.rise * k;
+    // The tag hangs and swings, the tail wags harder the closer you get, and the button leans toward you.
+    d.sway += (-d.tag * 62 - d.sway * 2.2 + (glad ? Math.sin(now / 105) * 620 : Math.sin(now / 900) * 50)) * k + (d.near - was) * 260; d.tag = clamp(d.tag + d.sway * k, -48, 48);
+    d.beat += (3.2 + d.near * 19) * k; const pull = gap < 300 ? d.near : 0;
+    d.px += (clamp((mouse.x - r.left - r.width / 2) * 0.07, -12, 12) * pull - d.px) * ease(10); d.py += (clamp((mouse.y - r.top - r.height / 2) * 0.1, -6, 6) * pull - d.py) * ease(10);
+    for (const [name, v] of [["near", d.near], ["perk", d.perk], ["tag", d.tag], ["wag", Math.sin(d.beat) * (5 + d.near * 17)], ["px", d.px], ["py", d.py]]) d.el.style.setProperty("--" + name, v.toFixed(3));
+    d.el.classList.toggle("glad", glad);
+  }
+  // On a phone, stopping at the last button is as near as it gets: that wakes the two sleepers up, once per visit to it.
+  if (thumbs.matches) {
+    const r = last.el.getBoundingClientRect(), y = (r.top + r.bottom) / 2 / innerHeight;
+    if (y < 0.15 || y > 0.8) settled = 0; else if (settled >= 0 && (settled += dt) > 1.6) { settled = -1; gladTill = Math.max(gladTill, now + 4200); }
+  }
+  const on = close || now < gladTill;
+  if (on !== glad) {
+    glad = on; cheered = now; cheer(on); heartAt = now + 250;
+    tip.textContent = on ? tip.dataset.glad : tipSays; tip.classList.toggle("glad", on); tip.classList.remove("pop"); void tip.offsetWidth; tip.classList.add("pop");
+  } else if (on && now - cheered > 400) { cheered = now; cheer(true); }
+  if (on && now > heartAt) {
+    heartAt = now + (still ? 1e9 : 420);
+    for (const el of $$(".mark")) { const r = el.getBoundingClientRect(); if (r.top < innerHeight - 40 && r.bottom > 60 && r.width) { heartsOn(el, 2); if (!world && !still) hopPicture(el); } }
+  }
+}
+// The sign hangs from ropes: it drifts a little in the air and swings when brushed.
+function sway(now, dt) {
+  const k = Math.min(dt, 0.033); swing.by += (-swing.at * 34 - swing.by * 1.5 + Math.sin(now / 1300) * 16) * k;
+  swing.at = clamp(swing.at + swing.by * k, -7, 7); sign.style.setProperty("--swing", swing.at.toFixed(3) + "deg");
+}
 
 // ---- scroll: coins, the pinned walk, drifting plants
 const path = $(".walk"), lanes = $$(".lane").map((el) => ({ el, rate: +el.dataset.rate })), tally = $("[data-tally]"), says = $$(".say"), drifts = $$("[data-drift]");
@@ -70,7 +181,8 @@ function tick(now) {
     path.style.setProperty("--go", go.toFixed(4)); if (r.bottom > 0) steps(Math.min(100, Math.floor(go * 108)));
   } else { walk.pinned = false; walk.speed = 0; }
   if (!still && y < vh * 1.2 && y !== lastY) for (const d of drifts) d.style.transform = `translate3d(0,${y * +d.dataset.drift}px,0)`;
-  lastY = y;
+  if (!still && y < vh) sway(now, dt);
+  greet(now, dt); lastY = y;
 }
 if (still) { const see = new IntersectionObserver(([e]) => { if (e.isIntersecting) { steps(100); see.disconnect(); } }, { threshold: 0.5 }); see.observe(path); }
 else steps(0);
@@ -153,7 +265,7 @@ function pictures() { $("#pets").remove(); for (const el of $$(".mark[data-still
   try {
     const { start } = await import("./world.js");
     world = await start({ canvas: $("#pets"), still, walk });
-    world.grip(model); if (location.hostname === "localhost") window.__world = world;
+    world.grip(model); demo(); if (location.hostname === "localhost") window.__world = world;
     const soon = new IntersectionObserver(([e]) => { if (e.isIntersecting) { soon.disconnect(); world.warm(); } }, { rootMargin: "100% 0px" }); soon.observe($(".closet"));
   } catch (e) { console.warn("3D pets are not available here, showing pictures.", e); pictures(); }
 })();
