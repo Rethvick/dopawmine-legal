@@ -2,77 +2,262 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Dopawmine: ADHD Fitness Pet</title>
-  <meta name="description" content="A cozy fitness game where a 3D pet walks, runs and grows with you. Built for ADHD brains. Support, privacy policy and terms of use.">
-  <meta name="theme-color" content="#fffcf2" media="(prefers-color-scheme: light)">
-  <meta name="theme-color" content="#0f1d19" media="(prefers-color-scheme: dark)">
+  <meta name="description" content="A cozy iPhone game where a 3D puppy or kitten runs on your steps. Walk a little, drink some water, earn coins, play dress-up. Free on the App Store.">
+  <meta name="theme-color" content="#a9c98a">
   <meta property="og:type" content="website">
-  <meta property="og:title" content="Dopawmine: ADHD Fitness Pet">
-  <meta property="og:description" content="A cozy fitness game where a 3D pet walks, runs and grows with you.">
+  <meta property="og:title" content="This puppy runs on your steps">
+  <meta property="og:description" content="Dopawmine is a cozy iPhone game where a 3D puppy or kitten walks, eats and plays when you do.">
   <meta property="og:url" content="https://dopawmine.com/">
-  <meta property="og:image" content="https://dopawmine.com/images/friends.jpg">
+  <meta property="og:image" content="https://dopawmine.com/images/share.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Miso the puppy and Lumi the kitten running down a forest path">
+  <meta name="twitter:card" content="summary_large_image">
   <meta name="apple-itunes-app" content="app-id=6849759036">
   <link rel="canonical" href="https://dopawmine.com/">
   <link rel="icon" href="images/icon-64.png">
   <link rel="apple-touch-icon" href="images/icon-180.png">
-  <link rel="stylesheet" href="style.css">
+  <link rel="preload" href="fonts/fredoka-bold.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" as="image" href="images/scene/day-tall.webp" media="(max-aspect-ratio: 4/5)">
+  <link rel="preload" as="image" href="images/scene/day-wide.webp" media="(min-aspect-ratio: 4/5)">
+  <link rel="stylesheet" href="css/site.css">
+  <script>document.documentElement.className = "js"</script>
+  <script type="module" src="js/site.js"></script>
 </head>
 <body>
-  <main class="home">
-    <section class="hero">
-      <div class="hero-text">
-        <img class="app-icon" src="images/icon-256.png" width="112" height="112" alt="Dopawmine app icon">
-        <h1>Dopawmine</h1>
-        <p class="tagline">Meet your new workout buddy.</p>
-        <p class="lede">A cozy fitness game where a 3D pet walks, runs and grows with you. Every walk, workout and glass of water turns into care for your companion, and a little hit of dopamine for you.</p>
-        <a class="pill" href="https://apps.apple.com/app/id6849759036">Get it on the App Store</a>
+  <a class="skip" href="#walk">Skip to the page</a>
+
+  <header class="bar">
+    <a class="brand" href="#top" aria-label="Dopawmine, back to the top"><img src="images/icon-64.png" width="40" height="40" alt=""><span>Dopawmine</span></a>
+    <div class="purse" title="Coins you earned on this page"><i class="coin" aria-hidden="true"></i><b data-coins>0</b><span class="hush">coins earned on this page</span></div>
+    <a class="btn small" href="https://apps.apple.com/app/id6849759036">Get the app</a>
+  </header>
+
+  <div class="sky" aria-hidden="true"><canvas id="pets"></canvas></div>
+
+  <main id="top">
+
+    <section class="hero" data-theme="#a9c98a">
+      <picture class="bg plate">
+        <source media="(max-aspect-ratio: 4/5)" srcset="images/scene/day-tall.webp">
+        <img src="images/scene/day-wide.webp" srcset="images/scene/day-mid.webp 1400w, images/scene/day-wide.webp 2400w" sizes="100vw" width="2400" height="1500" alt="" fetchpriority="high">
+      </picture>
+      <div class="up hero-words">
+        <h1 class="sticker"><span class="w">This</span> <span class="w">puppy</span> <br class="thin"><span class="w">runs</span> <br class="broad"><span class="w">on</span> <br class="thin"><span class="w sun">your</span> <span class="w sun">steps</span></h1>
+        <p class="sub">A cozy iPhone game where a 3D puppy or kitten walks, eats and plays when you do.</p>
+        <a class="btn" href="https://apps.apple.com/app/id6849759036">Get it on the App Store</a>
       </div>
-      <figure class="hero-art">
-        <img src="images/friends.jpg" width="800" height="985" alt="Miso the pup and Lumi the kitten standing on a forest path">
-      </figure>
+      <button class="mark hero-miso" data-pet="Miso" data-enter="left" data-turn="14" data-hello="pawWave" data-still="miso-hi" aria-label="Pet Miso the puppy"></button>
+      <button class="mark hero-lumi" data-pet="Lumi" data-enter="right" data-turn="-16" data-hello="hop" data-still="lumi-hi" aria-label="Pet Lumi the kitten"></button>
+      <p class="up tip" aria-hidden="true">Go on, pet them</p>
+      <div class="front" aria-hidden="true">
+        <img class="sway hero-bush" src="images/props/bush.webp" width="900" height="640" alt="" data-drift=".12">
+        <img class="sway hero-flowers" src="images/props/daisies.webp" width="860" height="560" alt="" data-drift=".16">
+      </div>
     </section>
 
-    <section class="features" aria-label="Highlights">
-      <div class="feature">
-        <h3>Tiny steps count</h3>
-        <p>Walking games start small: 50 or 100 real steps is enough to begin.</p>
+    <section class="walk" id="walk" data-theme="#f6c333">
+      <div class="bg pin" aria-hidden="true">
+        <div class="sunburst"></div>
+        <div class="lane far" data-rate=".42">
+          <img src="images/props/tree.webp" alt="" style="--x:8;--w:30"><img src="images/props/pine.webp" alt="" style="--x:52;--w:22"><img src="images/props/tree2.webp" alt="" style="--x:86;--w:32"><img src="images/props/tree.webp" alt="" style="--x:132;--w:26"><img src="images/props/pine.webp" alt="" style="--x:168;--w:24"><img src="images/props/tree2.webp" alt="" style="--x:204;--w:30">
+        </div>
+        <div class="soil"></div>
+        <div class="lane mid" data-rate="1">
+          <img src="images/props/fence.webp" alt="" style="--x:-6;--w:44"><img src="images/props/mushrooms.webp" alt="" style="--x:58;--w:26"><img src="images/props/lantern.webp" alt="" style="--x:98;--w:15"><img src="images/props/log.webp" alt="" style="--x:128;--w:30"><img src="images/props/daisies.webp" alt="" style="--x:172;--w:24"><img src="images/props/fence.webp" alt="" style="--x:206;--w:44"><img src="images/props/cabin.webp" alt="" style="--x:304;--w:44">
+        </div>
       </div>
-      <div class="feature">
-        <h3>Forgiving by design</h3>
-        <p>No guilt trips. Vacation and Sick breaks pause your routine without losing progress.</p>
+      <div class="up pin">
+        <div class="tally"><span class="sticker" data-tally>0</span><em>steps</em></div>
+        <div class="says" aria-live="off">
+          <p class="say" data-from="0" data-to="44"><strong>Too hard to start?</strong> Walks begin at 50 steps. That is the kitchen and back.</p>
+          <p class="say" data-from="44" data-to="88"><strong>Fifty. That counts.</strong> Your puppy does not care how fast it was.</p>
+          <p class="say" data-from="88" data-to="999"><strong>A hundred steps. Walk done.</strong> Here are 100 coins. The app pays the same.</p>
+        </div>
+        <button class="mark walk-miso" data-pet="Miso" data-drive="walk" data-mood="day" data-still="miso-walk" aria-label="Pet Miso the puppy"></button>
+        <button class="mark walk-lumi" data-pet="Lumi" data-drive="walk" data-mood="day" data-still="lumi-walk" aria-label="Pet Lumi the kitten"></button>
       </div>
-      <div class="feature">
-        <h3>Private friends</h3>
-        <p>Invite-only circles with no chat, no search and no public profiles.</p>
-      </div>
-      <div class="feature">
-        <h3>Your Health data stays private</h3>
-        <p>Apple Health data is processed on your iPhone and is never sent to us.</p>
+      <div class="front pin" aria-hidden="true">
+        <div class="lane near" data-rate="1.55">
+          <img src="images/props/fern.webp" alt="" style="--x:34;--w:24"><img src="images/props/mushroom.webp" alt="" style="--x:118;--w:24"><img src="images/props/daisies.webp" alt="" style="--x:214;--w:30"><img src="images/props/bush.webp" alt="" style="--x:318;--w:34"><img src="images/props/mushrooms.webp" alt="" style="--x:430;--w:34">
+        </div>
       </div>
     </section>
 
-    <h2 id="support">Support</h2>
-    <div class="grid2">
-      <div class="card">
-        <h3>Get help</h3>
-        <p>Need help with Dopawmine, a purchase or the Woods Pass, or have a question about privacy or these terms? Email <a href="mailto:rethvickofficial@gmail.com">rethvickofficial@gmail.com</a>.</p>
+    <section class="care" id="care" data-theme="#a5dcf2">
+      <div class="bg"><svg class="hill" viewBox="0 0 1440 120" preserveAspectRatio="none" aria-hidden="true"><path d="M0 120V64C220 4 470-8 760 34s470 58 680-6v92z"/></svg><div class="mat"></div><img class="sprig a" src="images/props/daisies.webp" width="860" height="560" alt="" loading="lazy"><img class="sprig b" src="images/props/bush.webp" width="900" height="640" alt="" loading="lazy"></div>
+      <div class="up split">
+        <div class="words">
+          <h2>You drink.<br>They drink.</h2>
+          <p>Log a glass of water and your pet has one with you. Walks and workouts earn the coins that buy dinner. Looking after them is looking after you, in a smaller bowl.</p>
+          <div class="taps" role="group" aria-label="Look after Miso">
+            <button class="btn water" data-serve="Water">Drink some water</button>
+            <button class="btn food" data-serve="Food">Serve dinner</button>
+            <button class="btn love" data-pat>Give a pat</button>
+          </div>
+          <p class="note" data-care role="status"></p>
+        </div>
+        <button class="mark care-miso" data-pet="Miso" data-shade="#0d4560" data-enter="right" data-turn="-4" data-bowls="1" data-hello="playBow" data-fidget="1" data-still="miso-hi" aria-label="Pet Miso the puppy"></button>
       </div>
-      <div class="card">
-        <h3>Subscriptions and refunds</h3>
-        <p>To cancel the Woods Pass, open Settings on your iPhone, tap your name, then Subscriptions. Refunds for App Store purchases are handled by Apple at <a href="https://reportaproblem.apple.com">reportaproblem.apple.com</a>.</p>
-      </div>
-    </div>
+    </section>
 
-    <h2 id="legal">Legal</h2>
-    <div class="links two">
-      <a href="privacy.html">Privacy Policy<span>What the app collects, what stays on your phone, and your choices.</span></a>
-      <a href="terms.html">Terms of Use<span>The rules for using the app, purchases and the Woods Pass subscription.</span></a>
-    </div>
+    <section class="closet" id="closet" data-theme="#c7b9f2">
+      <div class="bg"><svg class="hill" viewBox="0 0 1440 120" preserveAspectRatio="none" aria-hidden="true"><path d="M0 120V30c260 62 520 70 790 30s450-56 650 4v56z"/></svg></div>
+      <div class="up">
+        <h2>Steps turn into silly hats.</h2>
+        <p class="lead">Spend the coins you just earned by scrolling. Drag to turn them around.</p>
+      </div>
+      <div class="up fitting">
+        <div class="podium">
+          <img class="bg-prop" src="images/props/pedestal.webp" width="1200" height="520" alt="" loading="lazy">
+          <button class="mark model" data-pet="Lumi" data-shade="#3d2a10" data-turn="16" data-enter="left" data-hello="twirlJump" data-look="1" data-still="lumi-hi" aria-label="Lumi the kitten on a stand. Drag to turn, tap to pet."></button>
+          <div class="who" role="group" aria-label="Who is trying things on"><button data-who="Lumi" aria-pressed="true">Lumi</button><button data-who="Miso" aria-pressed="false">Miso</button></div>
+        </div>
+        <div class="rack">
+          <div class="pegs" role="group" aria-label="Outfits">
+            <button class="peg" data-item="hat.frog" data-price="60"><img src="images/wear/hat.frog.webp" width="220" height="220" alt="" loading="lazy"><span>Frog beanie</span><em></em></button>
+            <button class="peg" data-item="hat.wizard" data-price="72"><img src="images/wear/hat.wizard.webp" width="220" height="220" alt="" loading="lazy"><span>Wizard hat</span><em></em></button>
+            <button class="peg" data-item="hat.mushroom" data-price="60"><img src="images/wear/hat.mushroom.webp" width="220" height="220" alt="" loading="lazy"><span>Mushroom cap</span><em></em></button>
+            <button class="peg" data-item="hat.propeller" data-price="54"><img src="images/wear/hat.propeller.webp" width="220" height="220" alt="" loading="lazy"><span>Propeller beanie</span><em></em></button>
+            <button class="peg" data-item="hat.chef" data-price="54"><img src="images/wear/hat.chef.webp" width="220" height="220" alt="" loading="lazy"><span>Chef hat</span><em></em></button>
+            <button class="peg" data-item="hat.flowers" data-price="60"><img src="images/wear/hat.flowers.webp" width="220" height="220" alt="" loading="lazy"><span>Flower crown</span><em></em></button>
+            <button class="peg" data-item="hat.headphones" data-price="66"><img src="images/wear/hat.headphones.webp" width="220" height="220" alt="" loading="lazy"><span>Headphones</span><em></em></button>
+            <button class="peg" data-item="hat.party" data-price="36"><img src="images/wear/hat.party.webp" width="220" height="220" alt="" loading="lazy"><span>Party hat</span><em></em></button>
+            <button class="peg" data-item="specs.round" data-price="42"><img src="images/wear/specs.round.webp" width="220" height="220" alt="" loading="lazy"><span>Round specs</span><em></em></button>
+            <button class="peg" data-item="back.butterfly" data-price="135"><img src="images/wear/back.butterfly.webp" width="220" height="220" alt="" loading="lazy"><span>Butterfly wings</span><em></em></button>
+            <button class="peg" data-item="back.turtle" data-price="66"><img src="images/wear/back.turtle.webp" width="220" height="220" alt="" loading="lazy"><span>Turtle shell</span><em></em></button>
+            <button class="peg" data-item="back.jetpack" data-price="135"><img src="images/wear/back.jetpack.webp" width="220" height="220" alt="" loading="lazy"><span>Jetpack</span><em></em></button>
+          </div>
+          <p class="note" data-shop role="status">These are website prices. The app has over 100 pieces, and real steps to spend on them.</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="places" id="places" data-theme="#fff3d6">
+      <div class="bg"><svg class="hill" viewBox="0 0 1440 120" preserveAspectRatio="none" aria-hidden="true"><path d="M0 120V70C300 10 560 2 820 40s420 46 620-14v94z"/></svg></div>
+      <div class="up">
+        <h2>Same pet. Fifteen places.</h2>
+        <p class="lead">Whispering Woods is home, and it is free. The other fourteen come with the Woods Pass.</p>
+      </div>
+      <div class="up reel">
+        <ul class="cards" tabindex="0" aria-label="Places in the app">
+          <li><img src="images/places/00.webp" width="640" height="735" alt="Miso in a green wood by a little cabin" loading="lazy"><h3>Whispering Woods</h3><span>Free</span></li>
+          <li><img src="images/places/07.webp" width="640" height="735" alt="Lumi on a beach at sunset" loading="lazy"><h3>Sunset Beach</h3></li>
+          <li><img src="images/places/14.webp" width="640" height="735" alt="Miso on a purple moon beside a rocket" loading="lazy"><h3>Stardust Moon</h3></li>
+          <li><img src="images/places/05.webp" width="640" height="735" alt="Lumi in a snowy forest" loading="lazy"><h3>Snowberry Forest</h3></li>
+          <li><img src="images/places/10.webp" width="640" height="735" alt="Miso in front of a fruit stall with a striped awning" loading="lazy"><h3>Market Square</h3></li>
+          <li><img src="images/places/11.webp" width="640" height="735" alt="Lumi in a garden at night with fireflies" loading="lazy"><h3>Firefly Garden</h3></li>
+          <li><img src="images/places/08.webp" width="640" height="735" alt="Miso on a round rug in a living room" loading="lazy"><h3>Cozy Living Room</h3></li>
+          <li><img src="images/places/01.webp" width="640" height="735" alt="Lumi under pink blossom trees" loading="lazy"><h3>Blossom Meadow</h3></li>
+          <li><img src="images/places/12.webp" width="640" height="735" alt="Miso on a roof terrace above the city" loading="lazy"><h3>Skyline Terrace</h3></li>
+          <li><img src="images/places/13.webp" width="640" height="735" alt="Lumi on a farm with a red barn" loading="lazy"><h3>Harvest Farm</h3></li>
+          <li><img src="images/places/02.webp" width="640" height="735" alt="Miso in a sandy cove" loading="lazy"><h3>Coconut Cove</h3></li>
+          <li><img src="images/places/09.webp" width="640" height="735" alt="Lumi on a checkered kitchen floor" loading="lazy"><h3>Sunny Kitchen</h3></li>
+          <li><img src="images/places/06.webp" width="640" height="735" alt="Miso in a moonlit purple wood" loading="lazy"><h3>Moonlight Grove</h3></li>
+          <li><img src="images/places/03.webp" width="640" height="735" alt="Lumi in a shady mushroom wood" loading="lazy"><h3>Mushroom Hollow</h3></li>
+          <li><img src="images/places/04.webp" width="640" height="735" alt="Miso between tall pines" loading="lazy"><h3>Alpine Lake</h3></li>
+        </ul>
+        <div class="arrows"><button data-go="-1" aria-label="Previous places">&larr;</button><button data-go="1" aria-label="More places">&rarr;</button></div>
+      </div>
+    </section>
+
+    <section class="phone" id="phone" data-theme="#8fce62">
+      <div class="bg"><svg class="hill" viewBox="0 0 1440 120" preserveAspectRatio="none" aria-hidden="true"><path d="M0 120V26c240 60 500 76 760 44s470-72 680-20v70z"/></svg></div>
+      <div class="up split flip">
+        <div class="device">
+          <video muted loop playsinline preload="none" poster="video/app.webp" width="500" height="1084" aria-label="A 25 second look at the app: walking, feeding, dressing up and traveling with Miso"><source src="video/app.mp4" type="video/mp4"></video>
+          <button class="hold" data-video aria-label="Pause the video">Pause</button>
+        </div>
+        <div class="words">
+          <h2>All of it fits in your pocket.</h2>
+          <ul class="facts">
+            <li><b>32 activities.</b> Dancing in the kitchen is one of them.</li>
+            <li><b>Your iPhone counts.</b> No watch needed.</li>
+            <li><b>On your Lock Screen.</b> Your pet walks along up there while you do.</li>
+            <li><b>Health stays yours.</b> Apple Health data is read on your iPhone and never sent to us.</li>
+          </ul>
+          <button class="mark phone-lumi" data-pet="Lumi" data-loop="loaf" data-shade="#1f4a10" data-turn="-28" data-fidget="0" data-look="0" data-still="lumi-loaf" aria-label="Pet Lumi the kitten"></button>
+        </div>
+      </div>
+    </section>
+
+    <section class="gentle" id="gentle" data-theme="#ffb489">
+      <div class="bg"><svg class="hill" viewBox="0 0 1440 120" preserveAspectRatio="none" aria-hidden="true"><path d="M0 120V60C240 6 520 0 780 38s450 52 660-10v92z"/></svg></div>
+      <div class="up split">
+        <div class="words">
+          <h2>Missed a day?<br>They missed you.</h2>
+          <p>They get hungry, not angry. Sick or away? Switch on a break: the Woods feeds your pet and your streak waits, up to 14 days a month.</p>
+          <p class="small">Built for ADHD brains, and lovely for any other kind.</p>
+        </div>
+        <div class="nap">
+          <img class="bg-prop" src="images/props/cabin.webp" width="1300" height="1100" alt="" loading="lazy">
+          <button class="mark nap-miso" data-pet="Miso" data-loop="loaf" data-doze="1" data-turn="-14" data-fidget="0" data-look="0" data-mood="dusk" data-still="miso-nap" aria-label="Wake Miso up gently"></button>
+        </div>
+      </div>
+    </section>
+
+    <section class="friends" id="friends" data-theme="#6f56b8">
+      <div class="bg"><svg class="hill" viewBox="0 0 1440 120" preserveAspectRatio="none" aria-hidden="true"><path d="M0 120V34c260 58 530 66 800 26s440-52 640 6v54z"/></svg></div>
+      <div class="up center">
+        <h2>Bring a friend.<br>Skip the feed.</h2>
+        <p class="lead">Small private circles, by invitation only. Your pets meet for playdates, you send cheers and little gifts, and a weekly board keeps score. There is no chat, no search and no public profile.</p>
+      </div>
+      <div class="up duo">
+        <button class="mark duo-miso" data-pet="Miso" data-enter="left" data-shade="#221152" data-turn="52" data-hello="highFive" data-mood="dusk" data-wear="back.turtle" data-still="miso-hi" aria-label="Pet Miso the puppy"></button>
+        <button class="mark duo-lumi" data-pet="Lumi" data-enter="right" data-shade="#221152" data-turn="-52" data-hello="highFive" data-mood="dusk" data-wear="hat.flowers" data-still="lumi-hi" aria-label="Pet Lumi the kitten"></button>
+      </div>
+    </section>
+
+    <section class="cost" id="pass" data-theme="#2f2a66">
+      <div class="bg"><svg class="hill" viewBox="0 0 1440 120" preserveAspectRatio="none" aria-hidden="true"><path d="M0 120V72C280 14 540 4 800 40s440 48 640-12v92z"/></svg></div>
+      <div class="up split even">
+        <div><h2>Free, and properly free.</h2><p>Both pets, every walk and workout, water, meals, friends and the Whispering Woods cost nothing. There are no ads.</p></div>
+        <div><h3>The Woods Pass is optional</h3><p>It opens the other fourteen places and the Look Studio, and makes dressing up easier. It is a monthly or yearly subscription, and the price is shown in the app before you decide.</p></div>
+      </div>
+    </section>
+
+    <section class="night" id="night" data-theme="#1d1b48">
+      <picture class="bg plate">
+        <source media="(max-aspect-ratio: 4/5)" srcset="images/scene/night-tall.webp">
+        <img src="images/scene/night-wide.webp" srcset="images/scene/night-mid.webp 1400w, images/scene/night-wide.webp 2400w" sizes="100vw" width="2400" height="1500" alt="" loading="lazy">
+      </picture>
+      <div class="bg flies" aria-hidden="true"></div>
+      <div class="up hero-words">
+        <h2 class="sticker"><span class="line">Tomorrow,</span> <span class="line sun">fifty steps</span></h2>
+        <p class="sub">They will be up before you are.</p>
+        <a class="btn" href="https://apps.apple.com/app/id6849759036">Get it on the App Store</a>
+        <p class="tiny">Free, for iOS 18 or later</p>
+      </div>
+      <button class="mark night-miso" data-pet="Miso" data-loop="loaf" data-doze="1" data-turn="26" data-fidget="0" data-look="0" data-mood="night" data-still="miso-sleep" aria-label="Wake Miso up gently"></button>
+      <button class="mark night-lumi" data-pet="Lumi" data-loop="loaf" data-doze="1" data-turn="-30" data-fidget="0" data-look="0" data-mood="night" data-wear="hat.sleep" data-still="lumi-sleep" aria-label="Wake Lumi up gently"></button>
+    </section>
+
+    <section class="desk" data-theme="#17153a">
+      <div class="up">
+        <h2 id="support">Support</h2>
+        <div class="two">
+          <div>
+            <h3>Get help</h3>
+            <p>Need help with Dopawmine, a purchase or the Woods Pass, or have a question about privacy or the terms? Email <a href="mailto:rethvickofficial@gmail.com">rethvickofficial@gmail.com</a>.</p>
+          </div>
+          <div>
+            <h3>Subscriptions and refunds</h3>
+            <p>To cancel the Woods Pass, open Settings on your iPhone, tap your name, then Subscriptions. Refunds for App Store purchases are handled by Apple at <a href="https://reportaproblem.apple.com">reportaproblem.apple.com</a>.</p>
+          </div>
+        </div>
+        <h2 id="legal">Legal</h2>
+        <div class="two">
+          <p><a class="big" href="privacy.html">Privacy Policy</a><br>What the app collects, what stays on your phone, and your choices.</p>
+          <p><a class="big" href="terms.html">Terms of Use</a><br>The rules for using the app, purchases and the Woods Pass.</p>
+        </div>
+        <footer>
+          <p>Dopawmine is a wellness and motivation app. It is not a medical device and does not diagnose or treat any condition.</p>
+          <p>&copy; 2027 Rethvick. This site uses no cookies, analytics or trackers. The coins are only for fun and vanish when you leave.</p>
+        </footer>
+      </div>
+    </section>
   </main>
-  <footer class="home">
-    <p>Dopawmine is a wellness and motivation app. It is not a medical device and does not diagnose or treat any condition.</p>
-    <p>&copy; 2026 Rethvick. This site uses no cookies, analytics or trackers.</p>
-  </footer>
 </body>
 </html>

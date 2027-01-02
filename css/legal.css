@@ -1,0 +1,82 @@
+/* Terms and Privacy: the home page's colors and letters, laid out for reading. */
+@font-face { font-family: Fredoka; font-weight: 700; font-display: swap; src: url(../fonts/fredoka-bold.woff2) format("woff2"); }
+@font-face { font-family: Fredoka; font-weight: 600; font-display: swap; src: url(../fonts/fredoka-semibold.woff2) format("woff2"); }
+
+:root {
+  color-scheme: light dark;
+  --paper: #fff7e3; --card: #fffdf6; --ink: #33190c; --soft: #6d5141; --link: #a4431a; --line: #ecdcb9; --note: #ffe08a; --note-ink: #33190c; --top: #8fce62; --rim: #14382f;
+  --round: Fredoka, ui-rounded, "SF Pro Rounded", "Arial Rounded MT Bold", system-ui, sans-serif;
+  --body: ui-rounded, "SF Pro Rounded", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --gut: clamp(20px, 5vw, 72px);
+}
+@media (prefers-color-scheme: dark) {
+  :root { --paper: #1a1838; --card: #242148; --ink: #f6efff; --soft: #bdb4de; --link: #ffd95a; --line: #3a3668; --note: #37316b; --note-ink: #f6efff; --top: #4b3f96; --rim: #17153a; }
+}
+
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; scroll-behavior: smooth; scroll-padding-top: 92px; }
+body { margin: 0; background: var(--paper); color: var(--ink); font: 1.0625rem/1.68 var(--body); -webkit-font-smoothing: antialiased; }
+a { color: var(--link); text-underline-offset: .18em; overflow-wrap: anywhere; }
+:focus-visible { outline: 4px solid var(--link); outline-offset: 4px; border-radius: 12px; }
+
+.bar { position: fixed; z-index: 10; inset: 0 0 auto; display: flex; align-items: center; gap: 10px; padding: calc(12px + env(safe-area-inset-top)) 16px 0; pointer-events: none; }
+.bar a { pointer-events: auto; text-decoration: none; white-space: nowrap; }
+.brand { display: flex; align-items: center; gap: 10px; margin-right: auto; padding: 5px 18px 5px 5px; border-radius: 999px; background: #fff7e3; color: #33190c; font: 700 1.2rem/1 var(--round); box-shadow: 0 2px 10px rgb(51 25 12 / .14); }
+.brand img { display: block; border-radius: 50%; }
+.tab { padding: .72em 1.1em; border-radius: 999px; background: #33190c; color: #fff7e3; font: 600 1.05rem/1.1 var(--round); }
+.tab[aria-current] { background: #ffd95a; color: #33190c; }
+
+.top { position: relative; overflow: hidden; background: var(--top); }
+.top-in { position: relative; max-width: 1160px; margin: 0 auto; padding: clamp(96px, 12vw, 140px) var(--gut) clamp(92px, 9vw, 128px); }
+h1 { position: relative; z-index: 1; margin: 0; color: #fff; font: 700 clamp(2.9rem, 1.6rem + 5.6vw, 6rem)/1 var(--round); -webkit-text-stroke: .17em var(--rim); paint-order: stroke fill; text-shadow: 0 .075em 0 var(--rim); }
+.meta { position: relative; z-index: 1; display: inline-block; margin: 20px 0 0; padding: .5em 1.1em; border-radius: 20px; background: #fff7e3; color: #33190c; font-weight: 600; font-size: 1rem; line-height: 1.45; }
+.hill { position: absolute; left: 0; right: 0; bottom: -1px; width: 100%; height: clamp(40px, 6vw, 84px); fill: var(--paper); }
+.pet { position: absolute; z-index: 1; right: var(--gut); bottom: clamp(10px, 2vw, 26px); height: clamp(150px, 20vw, 250px); width: auto; }
+
+.page { display: grid; grid-template-columns: 290px minmax(0, 1fr); gap: 0 64px; max-width: 1160px; margin: 0 auto; padding: 28px var(--gut) 90px; }
+.page > * { grid-column: 2; max-width: 44em; }
+.page > .toc { grid-column: 1; grid-row: 1 / span 400; align-self: start; position: sticky; top: 92px; max-height: calc(100vh - 116px); overflow-y: auto; scrollbar-width: thin; }
+.toc strong { font: 600 1.25rem/1.2 var(--round); }
+.toc ol { margin: 12px 0 0; padding-left: 1.9em; color: var(--soft); font-size: .96rem; line-height: 1.35; }
+.toc li { margin: 0; padding: .36em 0; }
+.toc a { color: var(--ink); text-decoration: none; }
+.toc a:hover { color: var(--link); text-decoration: underline; }
+
+h2, h3 { font-family: var(--round); text-wrap: balance; }
+h2 { margin: 52px 0 12px; font-weight: 700; font-size: clamp(1.55rem, 1.35rem + .9vw, 2.1rem); line-height: 1.12; }
+h3 { margin: 30px 0 6px; font-weight: 600; font-size: 1.28rem; line-height: 1.25; }
+p { margin: 0 0 1em; text-wrap: pretty; }
+ul, ol { margin: 0 0 1em; padding-left: 1.35em; }
+li { margin: .4em 0; } li::marker { color: var(--soft); }
+
+.summary { margin: 0; padding: 26px clamp(22px, 3vw, 36px); border-radius: 34px; background: var(--note); color: var(--note-ink); }
+.summary h2 { margin: 0 0 8px; }
+.summary ul { margin: 0; } .summary li::marker { color: inherit; } .summary p { margin: 14px 0 0; }
+
+.card { margin: 16px 0; padding: 20px 26px; border-radius: 28px; background: var(--card); }
+.card h3 { margin-top: 0; } .card > :last-child { margin-bottom: 0; }
+
+table { display: block; width: 100%; overflow-x: auto; margin: 14px 0 1.2em; border-collapse: collapse; font-size: 1rem; line-height: 1.5; }
+th, td { min-width: 9em; padding: 12px 18px 12px 0; border-bottom: 2px solid var(--line); text-align: left; vertical-align: top; }
+th { font-family: var(--round); font-weight: 600; }
+
+.caps { text-transform: uppercase; font-size: .97rem; }
+
+footer { background: #1d1b48; color: #cfc8ee; }
+.foot { display: flex; flex-wrap: wrap; gap: 8px 28px; max-width: 1160px; margin: 0 auto; padding: 34px var(--gut) calc(40px + env(safe-area-inset-bottom)); font-size: 1rem; }
+.foot p { margin: 0 auto 0 0; } .foot a { color: #ffd95a; }
+
+@media (max-width: 900px) {
+  html { scroll-padding-top: 20px; } .bar { position: absolute; }
+  .page { display: block; padding-top: 10px; }
+  .page > .toc { position: static; max-height: none; margin: 30px 0 0; }
+  .toc ol { columns: 2; column-gap: 26px; } .toc li { break-inside: avoid; }
+}
+@media (max-width: 560px) {
+  .brand { padding: 4px; } .brand span { display: none; } .tab { font-size: 1rem; }
+  .toc ol { columns: 1; }
+  table { display: table; font-size: .93rem; } th, td { min-width: 0; padding: 11px 10px 11px 0; }
+  .top-in { padding-bottom: 176px; } .pet { right: 12px; height: 150px; }
+}
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+@media print { .bar, .toc, .pet, .hill, footer { display: none; } .page { display: block; } h1 { color: #000; -webkit-text-stroke: 0; text-shadow: none; } .top { background: none; } .top-in { padding: 0; } }
