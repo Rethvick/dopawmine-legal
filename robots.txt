@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://dopawmine.com/sitemap.xml
