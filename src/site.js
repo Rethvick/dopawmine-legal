@@ -5,6 +5,10 @@ const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
 const walk = { speed: 0, pinned: false, go: 0 };
 let world = null;
 
+// Safari 26.4 and later on a phone or tablet moves scroll animations in step with the finger, so the walk can glide there (see .glide in site.css).
+const safari = navigator.userAgent.match(/Version\/(\d+)\.(\d+).* Safari\//);
+if (safari && navigator.maxTouchPoints > 1 && +safari[1] + safari[2] / 100 >= 26.04 && CSS.supports("animation-timeline: view()")) document.documentElement.classList.add("glide");
+
 // ---- coins: one for every few pixels walked for the first time
 const purse = $(".purse"), count = $("[data-coins]");
 let coins = 0, shown = 0, deepest = 0, hopT = 0;
@@ -56,14 +60,14 @@ function tick(now) {
   if (y > deepest) { const before = Math.floor(deepest / 18), after = Math.floor(y / 18); deepest = y; if (after > before) { coins += after - before; label(); } }
   if (shown !== coins) { const d = coins - shown; shown += Math.sign(d) * Math.max(1, Math.round(Math.abs(d) * 0.14)); count.textContent = shown; }
   const r = path.getBoundingClientRect(), room = r.height - vh;
-  if (!still && r.top < vh && r.bottom > 0) {
+  if (!still && r.top < vh && r.bottom > -200) {
     const go = clamp(-r.top / room, 0, 1);
     walk.pinned = r.top <= 0 && r.bottom >= vh; walk.go = go;
     const moved = (go - lastGo) / dt; lastGo = go;
     walk.speed += ((walk.pinned ? clamp(moved * 7.5, -1.9, 1.9) : 0) - walk.speed) * Math.min(1, dt * 10);
     const reach = go * vw * (vw < 821 ? 3.6 : 2.55);
     for (const l of lanes) l.el.style.transform = `translate3d(${-reach * l.rate}px,0,0)`;
-    path.style.setProperty("--go", go.toFixed(4)); steps(Math.min(100, Math.floor(go * 108)));
+    path.style.setProperty("--go", go.toFixed(4)); if (r.bottom > 0) steps(Math.min(100, Math.floor(go * 108)));
   } else { walk.pinned = false; walk.speed = 0; }
   if (!still && y < vh * 1.2 && y !== lastY) for (const d of drifts) d.style.transform = `translate3d(0,${y * +d.dataset.drift}px,0)`;
   lastY = y;
@@ -138,9 +142,9 @@ name();
 // ---- fireflies
 if (!still) { const jar = $(".flies"); for (let i = 0; i < 22; i++) { const f = document.createElement("i"); f.style.cssText = `left:${Math.random() * 100}%;top:${30 + Math.random() * 62}%;--t:${6 + Math.random() * 9}s;--dx:${(Math.random() - 0.5) * 220}px;--dy:${-30 - Math.random() * 140}px;--s:${0.6 + Math.random() * 1.1};animation-delay:-${Math.random() * 12}s`; jar.append(f); } }
 
-// ---- browser chrome takes the color of the section on top
+// ---- browser chrome takes the color of the section on top: older browsers read the tag, newer Safari reads the page's own background
 const tint = $('meta[name="theme-color"]');
-const tints = new IntersectionObserver((es) => { for (const e of es) if (e.isIntersecting) tint.content = e.target.dataset.theme; }, { rootMargin: "0px 0px -99% 0px" });
+const tints = new IntersectionObserver((es) => { for (const e of es) if (e.isIntersecting) tint.content = document.body.style.backgroundColor = e.target.dataset.theme; }, { rootMargin: "0px 0px -99% 0px" });
 for (const s of $$("[data-theme]")) tints.observe(s);
 
 // ---- the live pets, or their pictures where 3D is not available
